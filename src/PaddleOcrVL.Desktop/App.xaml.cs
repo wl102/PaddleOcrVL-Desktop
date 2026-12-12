@@ -1,22 +1,25 @@
+using Microsoft.Extensions.DependencyInjection;
 using PaddleOcrVL.Desktop.ViewModels;
 
 namespace PaddleOcrVL.Desktop;
 
 public partial class App : Application
 {
-    private readonly MainPage _mainPage;
-    private readonly MainViewModel _viewModel;
+    private readonly IServiceProvider _services;
 
-    public App(MainPage mainPage, MainViewModel viewModel)
+    public App(IServiceProvider services)
     {
+        // Load App.xaml resources (Colors.xaml & Styles.xaml) BEFORE resolving MainPage
         InitializeComponent();
-        _mainPage = mainPage;
-        _viewModel = viewModel;
+        _services = services;
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        var window = new Window(new AppShell(_mainPage))
+        var mainPage = _services.GetRequiredService<MainPage>();
+        var viewModel = _services.GetRequiredService<MainViewModel>();
+
+        var window = new Window(mainPage)
         {
             Title = "PaddleOCR-VL 本地识图",
             Width = 1120,
@@ -25,7 +28,7 @@ public partial class App : Application
             MinimumHeight = 600
         };
 
-        window.Destroying += (_, _) => _viewModel.Shutdown();
+        window.Destroying += (_, _) => viewModel.Shutdown();
         return window;
     }
 }

@@ -21,14 +21,14 @@ public partial class MainViewModel : ObservableObject
 
     public ObservableCollection<OcrTaskMode> TaskModes { get; } = new(OcrTaskMode.All);
 
-    public IReadOnlyList<string> DownloadSourceNames { get; } =
+    public List<string> DownloadSourceNames { get; } =
     [
         "ModelScope 魔搭（国内推荐）",
         "HF-Mirror（镜像）",
         "HuggingFace 官方"
     ];
 
-    public IReadOnlyList<string> BackendNames { get; } =
+    public List<string> BackendNames { get; } =
     [
         "Vulkan GPU 加速（推荐 · 39MB）",
         "CPU 通用模式（无独显 · 26MB）"

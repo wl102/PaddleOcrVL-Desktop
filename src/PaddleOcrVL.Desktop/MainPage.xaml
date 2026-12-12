@@ -60,9 +60,10 @@
                             Padding="10,4"
                             VerticalOptions="Center">
                         <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
-                            <Ellipse WidthRequest="9"
+                            <BoxView WidthRequest="9"
                                      HeightRequest="9"
-                                     Fill="{Binding EngineStatusColor}"
+                                     CornerRadius="5"
+                                     Color="{Binding EngineStatusColor}"
                                      VerticalOptions="Center" />
                             <Label Text="{Binding EngineStatusText}"
                                    FontSize="12"
