@@ -1,0 +1,26 @@
+## .NET / Visual Studio / MAUI
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.nupkg
+*.snupkg
+AppPackages/
+BundleArtifacts/
+TestResults/
+publish/
+
+## Models & Local Engine Binaries (Never commit models!)
+*.gguf
+*.onnx
+*.bin
+*.safetensors
+models/
+engine/
+
+## OS
+Thumbs.db
+.DS_Store

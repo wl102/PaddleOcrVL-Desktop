@@ -1,0 +1,43 @@
+name: Build Windows MAUI Client
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Install MAUI Windows Workload
+        run: dotnet workload install maui-windows
+
+      - name: Restore Dependencies
+        run: dotnet restore src/PaddleOcrVL.Desktop/PaddleOcrVL.Desktop.csproj
+
+      - name: Publish Unpackaged Windows x64 Release (No Models Bundled)
+        run: |
+          dotnet publish src/PaddleOcrVL.Desktop/PaddleOcrVL.Desktop.csproj `
+            -c Release `
+            -f net9.0-windows10.0.19041.0 `
+            -r win-x64 `
+            --self-contained false `
+            -o publish/PaddleOcrVL-Desktop-win-x64
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PaddleOcrVL-Desktop-win-x64
+          path: publish/PaddleOcrVL-Desktop-win-x64
+          retention-days: 14

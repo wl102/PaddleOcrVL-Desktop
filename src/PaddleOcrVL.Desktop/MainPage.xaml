@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PaddleOcrVL.Desktop.ViewModels"
+             xmlns:models="clr-namespace:PaddleOcrVL.Desktop.Models"
+             x:Class="PaddleOcrVL.Desktop.MainPage"
+             x:DataType="vm:MainViewModel"
+             BackgroundColor="{StaticResource PageBackground}">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Padding="14" RowSpacing="10">
+
+        <!-- 1. Top Primary Action Bar -->
+        <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="12,10">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <HorizontalStackLayout Grid.Column="0" Spacing="8" VerticalOptions="Center">
+                    <Button Text="✂ 区域截图 (Alt+A)"
+                            Command="{Binding CaptureRegionCommand}"
+                            FontAttributes="Bold"
+                            Padding="16,8" />
+
+                    <Button Text="🪟 指选窗口 (Alt+W)"
+                            Style="{StaticResource AccentGreenButton}"
+                            Command="{Binding CaptureWindowInteractiveCommand}"
+                            FontAttributes="Bold"
+                            Padding="16,8" />
+
+                    <Button Text="窗口列表"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding PickWindowFromListCommand}" />
+
+                    <Button Text="粘贴图片"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding PasteClipboardCommand}" />
+
+                    <Button Text="打开图片"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding OpenImageFileCommand}" />
+                </HorizontalStackLayout>
+
+                <HorizontalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center">
+                    <!-- Elevated Admin Badge -->
+                    <Border IsVisible="{Binding IsElevated}"
+                            BackgroundColor="{StaticResource SecondaryLight}"
+                            Stroke="#A7F3D0"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 14"
+                            Padding="10,4"
+                            VerticalOptions="Center">
+                        <Label Text="🛡 管理员权限"
+                               FontSize="12"
+                               TextColor="#065F46"
+                               FontAttributes="Bold" />
+                    </Border>
+
+                    <!-- Live Engine Status Pill -->
+                    <Border BackgroundColor="{StaticResource SurfaceSubtle}"
+                            Stroke="{StaticResource BorderSubtle}"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 14"
+                            Padding="10,4"
+                            VerticalOptions="Center">
+                        <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
+                            <Ellipse WidthRequest="9"
+                                     HeightRequest="9"
+                                     Fill="{Binding EngineStatusColor}"
+                                     VerticalOptions="Center" />
+                            <Label Text="{Binding EngineStatusText}"
+                                   FontSize="12"
+                                   TextColor="{StaticResource TextSecondary}"
+                                   VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                    </Border>
+
+                    <Button Text="⚙ 模型与下载"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding ToggleSetupPanelCommand}" />
+                </HorizontalStackLayout>
+            </Grid>
+        </Border>
+
+        <!-- 2. Collapsible Online Model & Engine Downloader Panel -->
+        <Border Grid.Row="1"
+                IsVisible="{Binding IsSetupPanelVisible}"
+                Style="{StaticResource CardBorder}"
+                BackgroundColor="#F8FAFC"
+                Stroke="#BFDBFE"
+                Padding="14,12">
+            <VerticalStackLayout Spacing="10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                        <Label Text="PaddleOCR-VL-1.8 模型与本地推理引擎管理（在线按需下载，不打包进安装包）"
+                               FontSize="14"
+                               FontAttributes="Bold"
+                               TextColor="#1E3A8A" />
+                        <Label Text="{Binding DownloadStatusText}"
+                               FontSize="12"
+                               TextColor="{StaticResource TextSecondary}" />
+                    </VerticalStackLayout>
+
+                    <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                        <Border BackgroundColor="White" Stroke="{StaticResource BorderSubtle}" StrokeShape="RoundRectangle 6" Padding="8,4">
+                            <Label Text="{Binding EngineComponentBadge, StringFormat='引擎: {0}'}" FontSize="12" TextColor="{StaticResource TextSecondary}" />
+                        </Border>
+                        <Border BackgroundColor="White" Stroke="{StaticResource BorderSubtle}" StrokeShape="RoundRectangle 6" Padding="8,4">
+                            <Label Text="{Binding ModelComponentBadge, StringFormat='主模型: {0}'}" FontSize="12" TextColor="{StaticResource TextSecondary}" />
+                        </Border>
+                        <Border BackgroundColor="White" Stroke="{StaticResource BorderSubtle}" StrokeShape="RoundRectangle 6" Padding="8,4">
+                            <Label Text="{Binding MmprojComponentBadge, StringFormat='视觉投影: {0}'}" FontSize="12" TextColor="{StaticResource TextSecondary}" />
+                        </Border>
+                    </HorizontalStackLayout>
+                </Grid>
+
+                <ProgressBar Progress="{Binding DownloadProgress}"
+                             ProgressColor="{StaticResource Primary}"
+                             HeightRequest="6" />
+
+                <Grid ColumnDefinitions="Auto,210,Auto,230,*,Auto" ColumnSpacing="10">
+                    <Label Grid.Column="0" Text="下载源:" VerticalOptions="Center" FontSize="13" TextColor="{StaticResource TextSecondary}" />
+                    <Picker Grid.Column="1"
+                            ItemsSource="{Binding DownloadSourceNames}"
+                            SelectedIndex="{Binding SelectedDownloadSourceIndex}"
+                            IsEnabled="{Binding IsNotDownloading}"
+                            FontSize="13" />
+
+                    <Label Grid.Column="2" Text="计算后端:" VerticalOptions="Center" FontSize="13" TextColor="{StaticResource TextSecondary}" />
+                    <Picker Grid.Column="3"
+                            ItemsSource="{Binding BackendNames}"
+                            SelectedIndex="{Binding SelectedBackendIndex}"
+                            IsEnabled="{Binding IsNotDownloading}"
+                            FontSize="13" />
+
+                    <HorizontalStackLayout Grid.Column="5" Spacing="8" VerticalOptions="Center">
+                        <Button Text="⬇ 一键下载全部"
+                                Command="{Binding StartDownloadCommand}"
+                                IsVisible="{Binding IsNotDownloading}"
+                                FontAttributes="Bold" />
+                        <Button Text="⏸ 暂停下载"
+                                Style="{StaticResource SecondaryButton}"
+                                Command="{Binding CancelDownloadCommand}"
+                                IsVisible="{Binding IsDownloading}" />
+                        <Button Text="启动/重启引擎"
+                                Style="{StaticResource SecondaryButton}"
+                                Command="{Binding StartEngineCommand}" />
+                        <Button Text="数据目录"
+                                Style="{StaticResource SecondaryButton}"
+                                Command="{Binding OpenDataFolderCommand}" />
+                    </HorizontalStackLayout>
+                </Grid>
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- 3. Task Mode & Quick Options Bar -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <HorizontalStackLayout Grid.Column="0" Spacing="6" VerticalOptions="Center" x:Name="ModeButtonsHost">
+                <Label Text="识别模式:"
+                       FontSize="13"
+                       TextColor="{StaticResource TextSecondary}"
+                       VerticalOptions="Center"
+                       Margin="4,0,4,0" />
+                <Button x:Name="BtnModeText" Text="文字 OCR" Style="{StaticResource SecondaryButton}" Clicked="OnModeButtonClicked" CommandParameter="text" />
+                <Button x:Name="BtnModeTable" Text="表格 → MD" Style="{StaticResource SecondaryButton}" Clicked="OnModeButtonClicked" CommandParameter="table" />
+                <Button x:Name="BtnModeFormula" Text="公式 LaTeX" Style="{StaticResource SecondaryButton}" Clicked="OnModeButtonClicked" CommandParameter="formula" />
+                <Button x:Name="BtnModeChart" Text="图表" Style="{StaticResource SecondaryButton}" Clicked="OnModeButtonClicked" CommandParameter="chart" />
+                <Button x:Name="BtnModeSeal" Text="印章" Style="{StaticResource SecondaryButton}" Clicked="OnModeButtonClicked" CommandParameter="seal" />
+            </HorizontalStackLayout>
+
+            <HorizontalStackLayout Grid.Column="1" Spacing="14" VerticalOptions="Center">
+                <HorizontalStackLayout Spacing="4" VerticalOptions="Center">
+                    <CheckBox IsChecked="{Binding AutoCopyResult}" Color="{StaticResource Primary}" VerticalOptions="Center" />
+                    <Label Text="识别后自动复制" FontSize="13" TextColor="{StaticResource TextSecondary}" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+                <HorizontalStackLayout Spacing="4" VerticalOptions="Center">
+                    <CheckBox IsChecked="{Binding HideWindowDuringCapture}" Color="{StaticResource Primary}" VerticalOptions="Center" />
+                    <Label Text="截图时隐藏本窗口" FontSize="13" TextColor="{StaticResource TextSecondary}" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+            </HorizontalStackLayout>
+        </Grid>
+
+        <!-- 4. Split Main Workspace: Left Image Preview | Right OCR Result -->
+        <Grid Grid.Row="3" ColumnDefinitions="42*,58*" ColumnSpacing="12">
+            <!-- Left: Captured Image Preview -->
+            <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="12">
+                <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Label Grid.Column="0"
+                               Text="{Binding CaptureInfoText}"
+                               FontSize="13"
+                               TextColor="{StaticResource TextSecondary}"
+                               LineBreakMode="TailTruncation"
+                               VerticalOptions="Center" />
+                        <Button Grid.Column="1"
+                                Text="↻ 重新识别"
+                                Style="{StaticResource SecondaryButton}"
+                                Command="{Binding ReRunOcrCommand}"
+                                IsVisible="{Binding HasPreviewImage}"
+                                Padding="10,4"
+                                MinimumHeightRequest="30" />
+                    </Grid>
+
+                    <Border Grid.Row="1"
+                            BackgroundColor="{StaticResource SurfaceSubtle}"
+                            Stroke="{StaticResource BorderSubtle}"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 8">
+                        <Grid>
+                            <Image Source="{Binding PreviewImage}"
+                                   Aspect="AspectFit"
+                                   IsVisible="{Binding HasPreviewImage}"
+                                   Margin="6" />
+
+                            <VerticalStackLayout IsVisible="{Binding ShowEmptyPreview}"
+                                                 x:Name="EmptyPreviewPlaceholder"
+                                                 HorizontalOptions="Center"
+                                                 VerticalOptions="Center"
+                                                 Spacing="8"
+                                                 Padding="24">
+                                <Label Text="🖼" FontSize="36" HorizontalTextAlignment="Center" />
+                                <Label Text="暂无截图"
+                                       FontSize="15"
+                                       FontAttributes="Bold"
+                                       TextColor="{StaticResource TextSecondary}"
+                                       HorizontalTextAlignment="Center" />
+                                <Label Text="点击「区域截图」框选任意区域，或点击「指选窗口」直接单击任意桌面窗口进行本地 OCR"
+                                       FontSize="12"
+                                       TextColor="{StaticResource TextMuted}"
+                                       HorizontalTextAlignment="Center"
+                                       MaximumWidthRequest="280" />
+                            </VerticalStackLayout>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Right: OCR Output Editor -->
+            <Border Grid.Column="1" Style="{StaticResource CardBorder}" Padding="12">
+                <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <HorizontalStackLayout Grid.Column="0" Spacing="8" VerticalOptions="Center">
+                            <Label Text="识别结果"
+                                   FontSize="14"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center" />
+                            <Label Text="{Binding ResultMetaText}"
+                                   FontSize="12"
+                                   TextColor="{StaticResource TextMuted}"
+                                   VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+
+                        <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                            <Button Text="📋 复制结果"
+                                    Command="{Binding CopyResultCommand}"
+                                    Padding="12,4"
+                                    MinimumHeightRequest="30"
+                                    FontSize="13" />
+                            <Button Text="导出"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding ExportResultCommand}"
+                                    Padding="10,4"
+                                    MinimumHeightRequest="30" />
+                            <Button Text="清空"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding ClearResultCommand}"
+                                    Padding="10,4"
+                                    MinimumHeightRequest="30" />
+                        </HorizontalStackLayout>
+                    </Grid>
+
+                    <Border Grid.Row="1"
+                            BackgroundColor="{StaticResource SurfaceSubtle}"
+                            Stroke="{StaticResource BorderSubtle}"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 8"
+                            Padding="8">
+                        <Grid>
+                            <Editor Text="{Binding OcrResultText}"
+                                    Placeholder="识别结果将显示在这里，可直接编辑或一键复制..."
+                                    PlaceholderColor="{StaticResource TextMuted}"
+                                    FontFamily="Consolas"
+                                    FontSize="14"
+                                    BackgroundColor="Transparent"
+                                    AutoSize="Disabled" />
+
+                            <!-- Recognizing Busy Overlay -->
+                            <Border IsVisible="{Binding IsRecognizing}"
+                                    BackgroundColor="#CCFFFFFF"
+                                    StrokeThickness="0">
+                                <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="10">
+                                    <ActivityIndicator IsRunning="{Binding IsRecognizing}"
+                                                       Color="{StaticResource Primary}"
+                                                       WidthRequest="36"
+                                                       HeightRequest="36" />
+                                    <Label Text="PaddleOCR-VL-1.8 正在本地识别..."
+                                           FontSize="14"
+                                           FontAttributes="Bold"
+                                           TextColor="{StaticResource PrimaryDark}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- 5. Compact Bottom Status Bar -->
+        <Grid Grid.Row="4" ColumnDefinitions="*,Auto" Padding="4,0">
+            <Label Grid.Column="0"
+                   Text="{Binding StatusMessage}"
+                   FontSize="12"
+                   TextColor="{StaticResource TextSecondary}"
+                   LineBreakMode="TailTruncation"
+                   VerticalOptions="Center" />
+            <Label Grid.Column="1"
+                   Text="快捷键: Alt+A 区域截图 · Alt+W 指选窗口 · 完全本地运行"
+                   FontSize="12"
+                   TextColor="{StaticResource TextMuted}"
+                   VerticalOptions="Center" />
+        </Grid>
+
+    </Grid>
+</ContentPage>
