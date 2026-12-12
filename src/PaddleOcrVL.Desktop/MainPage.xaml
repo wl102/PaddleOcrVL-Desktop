@@ -130,6 +130,11 @@
                             IsEnabled="{Binding IsNotDownloading}"
                             FontSize="13" />
 
+                    <HorizontalStackLayout Grid.Column="4" Spacing="4" VerticalOptions="Center">
+                        <CheckBox IsChecked="{Binding UseFastQuantizedModel}" Color="{StaticResource Primary}" VerticalOptions="Center" />
+                        <Label Text="Q4极速量化 (+66%)" FontSize="12" TextColor="{StaticResource TextSecondary}" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+
                     <HorizontalStackLayout Grid.Column="5" Spacing="8" VerticalOptions="Center">
                         <Button Text="⬇ 一键下载全部"
                                 Command="{Binding StartDownloadCommand}"
@@ -241,6 +246,12 @@
                                    FontSize="14"
                                    FontAttributes="Bold"
                                    VerticalOptions="Center" />
+                            <ActivityIndicator IsRunning="{Binding IsRecognizing}"
+                                               IsVisible="{Binding IsRecognizing}"
+                                               Color="{StaticResource Primary}"
+                                               WidthRequest="16"
+                                               HeightRequest="16"
+                                               VerticalOptions="Center" />
                             <Label Text="{Binding ResultMetaText}"
                                    FontSize="12"
                                    TextColor="{StaticResource TextMuted}"
@@ -248,6 +259,14 @@
                         </HorizontalStackLayout>
 
                         <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                            <Button Text="⏹ 停止"
+                                    BackgroundColor="{StaticResource Danger}"
+                                    TextColor="White"
+                                    Command="{Binding CancelOcrCommand}"
+                                    IsVisible="{Binding IsRecognizing}"
+                                    Padding="10,4"
+                                    MinimumHeightRequest="30"
+                                    FontSize="13" />
                             <Button Text="📋 复制结果"
                                     Command="{Binding CopyResultCommand}"
                                     Padding="12,4"
@@ -274,28 +293,12 @@
                             Padding="8">
                         <Grid>
                             <Editor Text="{Binding OcrResultText}"
-                                    Placeholder="识别结果将显示在这里，可直接编辑或一键复制..."
+                                    Placeholder="识别结果将实时流式显示在这里，可直接编辑或一键复制..."
                                     PlaceholderColor="{StaticResource TextMuted}"
                                     FontFamily="Consolas"
                                     FontSize="14"
                                     BackgroundColor="Transparent"
                                     AutoSize="Disabled" />
-
-                            <!-- Recognizing Busy Overlay -->
-                            <Border IsVisible="{Binding IsRecognizing}"
-                                    BackgroundColor="#CCFFFFFF"
-                                    StrokeThickness="0">
-                                <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="10">
-                                    <ActivityIndicator IsRunning="{Binding IsRecognizing}"
-                                                       Color="{StaticResource Primary}"
-                                                       WidthRequest="36"
-                                                       HeightRequest="36" />
-                                    <Label Text="PaddleOCR-VL-1.8 正在本地识别..."
-                                           FontSize="14"
-                                           FontAttributes="Bold"
-                                           TextColor="{StaticResource PrimaryDark}" />
-                                </VerticalStackLayout>
-                            </Border>
                         </Grid>
                     </Border>
                 </Grid>

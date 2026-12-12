@@ -44,6 +44,9 @@ public partial class MainViewModel : ObservableObject
     public partial int SelectedBackendIndex { get; set; }
 
     [ObservableProperty]
+    public partial bool UseFastQuantizedModel { get; set; }
+
+    [ObservableProperty]
     public partial bool AutoCopyResult { get; set; }
 
     [ObservableProperty]
@@ -143,6 +146,7 @@ public partial class MainViewModel : ObservableObject
         var s = _settingsService.Current;
         SelectedDownloadSourceIndex = (int)s.ModelDownloadSource;
         SelectedBackendIndex = (int)s.ComputeBackend;
+        UseFastQuantizedModel = s.UseFastQuantizedModel;
         AutoCopyResult = s.AutoCopyResult;
         HideWindowDuringCapture = s.HideWindowDuringCapture;
         IsElevated = _captureService.IsElevated;
@@ -180,6 +184,24 @@ public partial class MainViewModel : ObservableObject
         {
             IsSetupPanelVisible = true;
             UpdateEngineStatus("需下载对应后端引擎", "#F59E0B");
+        }
+    }
+
+    partial void OnUseFastQuantizedModelChanged(bool value)
+    {
+        if (_settingsService.Current.UseFastQuantizedModel == value)
+        {
+            return;
+        }
+
+        _settingsService.Current.UseFastQuantizedModel = value;
+        _settingsService.Save();
+
+        if (IsAllAssetsReady)
+        {
+            _serverService.Stop();
+            IsEngineReady = false;
+            _ = StartEngineAsync();
         }
     }
 
@@ -344,8 +366,9 @@ public partial class MainViewModel : ObservableObject
             await _serverService.EnsureStartedAsync(_settingsService.Current, progress);
             IsEngineReady = true;
             string backendLabel = _settingsService.Current.ComputeBackend == ComputeBackend.VulkanGpu ? "Vulkan GPU" : "CPU";
-            UpdateEngineStatus($"引擎就绪 ({backendLabel})", "#10B981");
-            StatusMessage = $"本地 PaddleOCR-VL-1.8 已就绪（端口 {_serverService.ActivePort}），随时可以截图或选窗识别";
+            string quantLabel = _serverService.IsUsingQuantizedModel ? "Q4极速" : "BF16";
+            UpdateEngineStatus($"就绪 ({backendLabel}·{quantLabel})", "#10B981");
+            StatusMessage = $"本地 PaddleOCR-VL-1.8 已就绪（{backendLabel} · {quantLabel} · 端口 {_serverService.ActivePort}），按 Alt+A / Alt+W 即可识别";
         }
         catch (Exception ex)
         {
@@ -496,6 +519,12 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void CancelOcr()
+    {
+        _ocrCts?.Cancel();
+    }
+
+    [RelayCommand]
     private async Task ReRunOcrAsync()
     {
         if (_currentImageBytes is null || IsRecognizing)
@@ -605,20 +634,27 @@ public partial class MainViewModel : ObservableObject
         _ocrCts?.Cancel();
         _ocrCts = new CancellationTokenSource();
         IsRecognizing = true;
-        ResultMetaText = $"正在使用 PaddleOCR-VL-1.8 识别（{SelectedTaskMode.DisplayName}模式）...";
+        OcrResultText = string.Empty;
+        ResultMetaText = $"正在识别（{SelectedTaskMode.DisplayName}模式）...";
         StatusMessage = ResultMetaText;
 
         try
         {
-            var result = await _ocrClient.RecognizeAsync(
+            var result = await _ocrClient.RecognizeStreamAsync(
                 _serverService.BaseUrl,
                 _currentImageBytes,
                 SelectedTaskMode,
                 _settingsService.Current,
+                onPartialText: partial => MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    OcrResultText = partial;
+                    ResultMetaText = $"流式识别中... 已输出 {partial.Length} 字符";
+                }),
                 _ocrCts.Token);
 
             OcrResultText = result.Text;
-            ResultMetaText = $"耗时 {result.Elapsed.TotalSeconds:0.00}s · {result.Text.Length} 字符 · {SelectedTaskMode.DisplayName}模式";
+            string guardNote = result.StoppedByRepetitionGuard ? " · 已自动防复读截断" : string.Empty;
+            ResultMetaText = $"首字 {result.FirstTokenLatency.TotalSeconds:0.00}s · 总耗时 {result.Elapsed.TotalSeconds:0.00}s · {result.Text.Length} 字符{guardNote}";
 
             if (AutoCopyResult && !string.IsNullOrWhiteSpace(result.Text))
             {
@@ -632,7 +668,8 @@ public partial class MainViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            StatusMessage = "已取消识别";
+            ResultMetaText = $"已手动停止 · 当前保留 {OcrResultText.Length} 字符";
+            StatusMessage = "已停止识别";
         }
         catch (Exception ex)
         {
